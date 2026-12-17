@@ -8,7 +8,7 @@ The previous itinerary is recovered by decrypting index.html, to report what cha
   ITIN_PASSPHRASE=... python3 build.py --from RAW.json   # RAW.json: {"modifiedTime","title","fileContent"}
                                                           # from the Drive connector; keep it OUTSIDE the repo
   ITIN_PASSPHRASE=... python3 build.py --rebuild          # re-encrypt current data after a template change
-Order/confirmation numbers are also masked (last 3 digits shown).
+Confirmation/order numbers are shown in full: they exist only inside the encrypted page.
 """
 import base64
 import datetime as dt
@@ -27,13 +27,6 @@ ROOT = Path(__file__).parent
 SALT_FILE = ROOT / "salt.txt"   # not secret; fixed so devices that unlocked once stay unlocked after updates
 ITER = 1_000_000
 MARK = re.compile(r"const BLOB=(\{.*?\});//BLOB", re.S)
-
-
-def redact(s: str) -> str:
-    # "#12345678" (possibly with escaping backslashes before #) -> "#•••678"
-    s = re.sub(r"#(\d{2,})(\d{3})\b", lambda m: "#•••" + m.group(2), s)
-    # any other bare run of 6+ digits (confirmation codes, phone-like numbers)
-    return re.sub(r"(?<![\d#•])(\d{3,})(\d{3})(?!\d)", lambda m: "•••" + m.group(2), s)
 
 
 def clean(s: str) -> str:
@@ -148,9 +141,9 @@ def main():
     old = decrypt_current(pw)
     if "--from" in sys.argv:
         raw = json.loads(Path(sys.argv[sys.argv.index("--from") + 1]).read_text())
-        days = parse(redact(raw["fileContent"]))
+        days = parse(raw["fileContent"])
         dates = [d["date"] for d in days if d["date"]]
-        new = {"title": clean(redact(raw.get("title", ""))), "docModified": raw.get("modifiedTime"),
+        new = {"title": clean(raw.get("title", "")), "docModified": raw.get("modifiedTime"),
                "range": [min(dates), max(dates)] if dates else None, "days": days}
         if old:
             changes = diff(old, new) + (["~ title"] if old.get("title") != new["title"] else [])

@@ -10,7 +10,7 @@ private instructions, never in this repo.
 ## Files
 
 - `template.html` – the page: lock screen, in-browser decryption, tiles, checkmarks (per device, localStorage).
-- `build.py` – parses a fresh read of the source doc, masks order/confirmation numbers, encrypts, writes `index.html`.
+- `build.py` – parses a fresh read of the source doc, encrypts, writes `index.html`.
 
 ## Sync procedure
 
