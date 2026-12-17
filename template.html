@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trip itinerary</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="claude:search" content="A passphrase-locked mobile day-by-day trip itinerary with one tile per activity, grouped by day. Tick a tile's checkbox to mark it done and hide it; a toggle brings completed items back. Lagoon-blue header with a water-taxi illustration, sticky day chips and per-day progress bars. Also known as a trip planner, vacation schedule or checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0b171c);--ink:light-dark(#14232a,#e8f1f3);--mute:light-dark(#4d6169,#9db3ba);
+ --lagoon:light-dark(#0a5c7a,#06374a);--lagoon2:light-dark(#0e7799,#0a4b63);
+ --sun:#ffc23a;--coral:light-dark(#e2492c,#ff7a5c);
+ --tile:light-dark(#ffffff,#12252d);--line:light-dark(#dbe4e7,#22404b);--soft:light-dark(#eef5f7,#10222a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header{background:var(--lagoon);color:#fff;padding-top:max(22px,env(safe-area-inset-top,0px))}
+header p{margin:0;opacity:.9;font-weight:600}
+header h1{font-size:clamp(32px,8vw,48px);margin:6px 0 10px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:700}
+.stats b{font-family:Fredoka,sans-serif;font-size:26px;color:var(--sun);font-weight:600;margin-right:4px}
+header svg{display:block;width:100%;height:auto;margin-top:6px}
+
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:8px;align-items:center;padding-block:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:none;display:grid;place-items:center;min-height:44px;padding:4px 12px;border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;line-height:1.15;text-align:center}
+.chips a small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.chips a.today{background:var(--sun);color:#14232a}.chips a.today small{color:#14232a}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible+.box{outline:3px solid var(--coral);outline-offset:2px}
+#toggle{flex:none;min-height:44px;border:2px solid var(--lagoon2);background:transparent;color:var(--ink);border-radius:12px;padding:4px 12px;font-weight:700;font-size:14px}
+#toggle[aria-pressed=true]{background:var(--lagoon2);color:#fff}
+
+section{padding-block:26px 8px}
+section h2{font-size:clamp(26px,6vw,34px)}
+.date{color:var(--coral);font-weight:700;margin:0 0 4px}
+.sub{margin:6px 0 12px;color:var(--mute);font-weight:600}
+.bar{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin:4px 0 4px}
+.bar i{display:block;height:100%;background:var(--coral);border-radius:8px;transition:width .3s}
+.count{font-size:14px;color:var(--mute);font-weight:600;margin:0 0 12px}
+details.notes{background:var(--soft);border-radius:14px;padding:10px 14px;margin:0 0 14px}
+details.notes summary{cursor:pointer;font-weight:700;min-height:28px}
+details.notes p{margin:8px 0 2px}
+
+ol.tiles{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li.tile{background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;box-shadow:0 1px 2px #0000000f}
+li.tile.next{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
+label.chk{grid-row:span 3;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;position:relative}
+label.chk input{position:absolute;opacity:0;width:44px;height:44px;margin:0;cursor:pointer}
+.box{width:30px;height:30px;border-radius:9px;border:2.5px solid var(--lagoon2);display:grid;place-items:center;transition:background .15s}
+.box svg{width:18px;height:18px;opacity:0}
+input:checked+.box{background:var(--coral);border-color:var(--coral)}input:checked+.box svg{opacity:1}
+.time{justify-self:start;background:var(--sun);color:#14232a;font-weight:700;font-size:13px;border-radius:8px;padding:1px 8px}
+.next .time::after{content:" · Up next"}
+li.tile h3{font-size:19px;font-weight:500;line-height:1.2}
+.desc{margin:2px 0 0;color:var(--ink);font-size:15.5px}
+.desc ol{margin:4px 0 0;padding-left:20px}.desc li{margin-bottom:4px}
+.clamp .desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more{justify-self:start;background:none;border:0;color:var(--lagoon2);font-weight:700;padding:6px 0;min-height:32px;text-decoration:underline}
+:root[data-theme=dark] .more{color:#7fd0ea}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .more{color:#7fd0ea}}
+li.tile.done{opacity:.6}li.tile.done h3{text-decoration:line-through}
+body.hide li.tile.done{display:none}
+.alldone{display:none;background:var(--soft);border-radius:14px;padding:14px;font-weight:700;color:var(--mute)}
+body.hide section.complete .alldone{display:block}
+
+footer{margin-top:28px;background:var(--lagoon);color:#fff;padding-block:22px max(26px,env(safe-area-inset-bottom,0px));font-size:14px}
+footer p{margin:0 0 8px}
+#lock{padding-block:28px 40px}#lock h2{font-size:28px}#lock .row{display:flex;gap:8px;max-width:420px}
+#pass{flex:1;font:inherit;font-size:16px;min-height:48px;border:2px solid var(--lagoon2);border-radius:12px;padding:6px 12px;background:var(--tile);color:var(--ink)}
+#go{min-height:48px;border:0;border-radius:12px;background:var(--coral);color:#fff;font-weight:700;padding:4px 18px}
+#err{color:var(--coral);font-weight:700;min-height:1.5em}
+#reset,#relock{background:transparent;border:2px solid #ffffff99;color:#fff;border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700}
+#toast{position:fixed;left:16px;right:16px;margin:0 auto;max-width:460px;bottom:max(18px,env(safe-area-inset-bottom,0px));background:#14232a;color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;z-index:9;box-shadow:0 6px 20px #0004}
+#tmsg{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast.on{display:flex}#toast button{flex:none;background:var(--sun);color:#14232a;border:0;border-radius:10px;min-height:40px;padding:4px 14px;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="hide">
+<header>
+ <div class="wrap">
+  <p id="hsub">Private itinerary</p>
+  <h1 id="htitle">Trip itinerary</h1>
+  <div class="stats" id="stats"></div>
+ </div>
+ <svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e7799"/><stop offset="1" stop-color="#13a0c4"/></linearGradient></defs>
+  <path d="M0 42 L0 30 Q6 22 10 30 L12 30 L12 18 L16 12 L20 18 L20 30 L28 30 L28 24 Q34 16 40 24 L40 30 L60 30 L60 34 L400 34 L400 42Z" fill="#ffffff26"/>
+  <path d="M300 34 L300 20 L306 14 L312 20 L312 26 L318 26 L318 10 L322 4 L326 10 L326 26 L334 26 L334 18 L340 13 L346 18 L346 34Z" fill="#ffffff26"/>
+  <g transform="translate(150 26)"><path d="M0 10 L64 10 L56 20 L8 20Z" fill="#fff"/><rect x="12" y="2" width="38" height="9" rx="3" fill="var(--sun)"/><rect x="16" y="4" width="6" height="4" fill="#0a5c7a"/><rect x="26" y="4" width="6" height="4" fill="#0a5c7a"/><rect x="36" y="4" width="6" height="4" fill="#0a5c7a"/><path d="M8 20 L56 20 L54 23 L10 23Z" fill="#00000030"/></g>
+  <path d="M0 46 Q25 38 50 46 T100 46 T150 46 T200 46 T250 46 T300 46 T350 46 T400 46 L400 70 L0 70Z" fill="url(#w)"/>
+  <path d="M0 58 Q25 52 50 58 T100 58 T150 58 T200 58 T250 58 T300 58 T350 58 T400 58 L400 70 L0 70Z" fill="var(--bg)"/>
+ </svg>
+</header>
+<form id="lock" autocomplete="off">
+ <div class="wrap">
+  <h2>Enter the passphrase</h2>
+  <p>This itinerary is private. Ask the trip organizer for the passphrase.</p>
+  <div class="row"><input type="password" id="pass" aria-label="Passphrase" autocomplete="current-password" required><button id="go" type="submit">Unlock</button></div>
+  <p id="err" role="alert"></p>
+ </div>
+</form>
+<div id="app" hidden>
+<nav aria-label="Days"><div class="wrap"><div class="chips" id="chips"></div><button id="toggle" aria-pressed="false">Show done</button></div></nav>
+<main class="wrap" id="days"></main>
+<footer><div class="wrap">
+ <p id="synced"></p>
+ <p>Checkmarks are saved on this device only, so everyone keeps their own list.</p>
+ <button id="reset">Clear my checkmarks</button> <button id="relock">Lock on this device</button>
+</div></footer>
+</div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const BLOB=null;//BLOB
+const KK='uor-itin-key-v1',u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function open(key){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(BLOB.iv)},key,u8(BLOB.ct))))}
+async function derive(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(BLOB.salt),iterations:BLOB.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function boot(){
+ try{const raw=localStorage.getItem(KK);if(raw){const k=await crypto.subtle.importKey('raw',u8(raw),'AES-GCM',true,['decrypt']);return start(await open(k))}}catch(e){try{localStorage.removeItem(KK)}catch(_){}}
+ const f=document.getElementById('lock'),err=document.getElementById('err'),go=document.getElementById('go');
+ document.getElementById('pass').focus();
+ f.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';go.disabled=true;go.textContent='Unlocking…';
+  try{const k=await derive(document.getElementById('pass').value);const d=await open(k);
+   try{localStorage.setItem(KK,btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',k)))))}catch(_){}
+   start(d)}catch(x){err.textContent='That passphrase didn’t work. Try again.';go.disabled=false;go.textContent='Unlock'}});
+}
+document.getElementById('relock').addEventListener('click',()=>{try{localStorage.removeItem(KK)}catch(e){}location.reload()});
+boot();
+
+function start(DATA){
+document.getElementById('lock').remove();document.getElementById('app').hidden=false;
+const md=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+document.getElementById('htitle').textContent=(DATA.title.split(' - ')[0]||'Trip itinerary').replace(/ Itinerary$/i,' itinerary');
+if(DATA.range){const a=md(DATA.range[0]),b=md(DATA.range[1]),o={month:'short',day:'numeric'};
+ document.getElementById('hsub').textContent=`${a.toLocaleDateString('en-US',o)} – ${b.toLocaleDateString('en-US',o)}, ${b.getFullYear()}`}
+document.title=document.getElementById('htitle').textContent;
+const KEY='uor-itin-done-v1',SHOW='uor-itin-show-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let done={};
+try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const t=new Date(),today=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+const check='<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const days=DATA.days;
+
+document.getElementById('chips').innerHTML=days.map((d,i)=>{
+ const wd=(d.dateText.split(',')[0]||d.label).slice(0,3),dn=d.date?+d.date.slice(8):'';
+ return `<a href="#day-${i}" class="${d.date===today?'today':''}">${esc(wd)} ${esc(dn)}<small>${esc(d.label)}</small></a>`}).join('');
+
+document.getElementById('days').innerHTML=days.map((d,i)=>`
+<section id="day-${i}" data-i="${i}">
+ <p class="date">${esc(d.label)} · ${esc(d.dateText)}</p>
+ <h2>${esc(d.title||d.label)}</h2>
+ <div class="bar"><i></i></div><p class="count"></p>
+ ${d.notes.length?`<details class="notes"><summary>Priorities &amp; principles</summary>${d.notes.map(n=>`<p>${n.label?`<b>${esc(n.label)}:</b> `:''}${esc(n.text)}</p>`).join('')}</details>`:''}
+ <ol class="tiles">${d.items.map(it=>`
+  <li class="tile clamp" data-id="${esc(it.id)}">
+   <label class="chk"><input type="checkbox" id="c-${esc(it.id)}" aria-label="Done: ${esc(it.title)}"><span class="box">${check}</span></label>
+   <span class="time">${esc(it.time)}</span>
+   <h3>${esc(it.title)}</h3>
+   <div class="desc">${it.steps?`<ol>${it.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:esc(it.desc)}</div>
+   <span></span><button class="more" type="button">More</button>
+  </li>`).join('')}</ol>
+ <p class="alldone">All done for this day. Tap “Show done” to see them again.</p>
+</section>`).join('');
+
+const all=[...document.querySelectorAll('li.tile')];
+function render(){
+ let total=0,dn=0;
+ document.querySelectorAll('section').forEach(sec=>{
+  const tiles=[...sec.querySelectorAll('li.tile')];let c=0;
+  tiles.forEach(li=>{const on=!!done[li.dataset.id];li.classList.toggle('done',on);li.querySelector('input').checked=on;li.classList.remove('next');if(on)c++});
+  if(days[sec.dataset.i].date===today){const n=tiles.find(li=>!done[li.dataset.id]);n&&n.classList.add('next')}
+  sec.querySelector('.bar i').style.width=(tiles.length?c/tiles.length*100:0)+'%';
+  sec.querySelector('.count').textContent=`${c} of ${tiles.length} done`;
+  sec.classList.toggle('complete',tiles.length>0&&c===tiles.length);
+  total+=tiles.length;dn+=c;
+ });
+ document.getElementById('stats').innerHTML=`<span><b>${days.length}</b>days</span><span><b>${total}</b>plans</span><span><b>${dn}</b>done</span>`;
+ const show=!document.body.classList.contains('hide');
+ const tg=document.getElementById('toggle');tg.setAttribute('aria-pressed',show);tg.textContent=show?`Hide done (${dn})`:`Show done (${dn})`;
+ fitMore();
+}
+function fitMore(){all.forEach(li=>{const b=li.querySelector('.more'),d=li.querySelector('.desc');if(!li.classList.contains('clamp'))return;b.hidden=d.scrollHeight<=d.clientHeight+2})}
+
+let last=null,tm;
+const toast=document.getElementById('toast');
+document.getElementById('days').addEventListener('change',e=>{
+ const li=e.target.closest('li.tile');if(!li)return;const id=li.dataset.id;
+ if(e.target.checked){done[id]=Date.now();last=id;
+  document.getElementById('tmsg').textContent='Marked done: '+li.querySelector('h3').textContent;
+  toast.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>toast.classList.remove('on'),5000);
+ }else delete done[id];
+ save();render();
+});
+document.getElementById('undo').addEventListener('click',()=>{if(last){delete done[last];save();render()}toast.classList.remove('on')});
+document.getElementById('days').addEventListener('click',e=>{
+ const b=e.target.closest('.more');if(!b)return;const li=b.closest('li.tile');
+ const open=li.classList.toggle('clamp');b.textContent=open?'More':'Less';
+});
+document.getElementById('toggle').addEventListener('click',()=>{
+ document.body.classList.toggle('hide');try{localStorage.setItem(SHOW,document.body.classList.contains('hide')?'0':'1')}catch(e){}render()});
+try{if(localStorage.getItem(SHOW)==='1')document.body.classList.remove('hide')}catch(e){}
+let armed=0;const rs=document.getElementById('reset');
+rs.addEventListener('click',()=>{if(!armed){armed=1;rs.textContent='Tap again to clear all';setTimeout(()=>{armed=0;rs.textContent='Clear my checkmarks'},4000);return}
+ done={};save();armed=0;rs.textContent='Clear my checkmarks';render()});
+
+const fmt=s=>{try{return new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return s}};
+document.getElementById('synced').textContent=`Synced from the trip's Google Doc, last edited ${fmt(DATA.docModified)}.`;
+
+const ro=new ResizeObserver(fitMore);ro.observe(document.getElementById('days'));
+render();
+if(!location.hash){const i=days.findIndex(d=>d.date===today);if(i>0)document.getElementById('day-'+i).scrollIntoView()}
+addEventListener('claude:export',e=>e.detail.setRows('#days',days.flatMap(d=>d.items.map(it=>({Day:`${d.label} · ${d.dateText}`,Time:it.time,Plan:it.title,Details:it.desc,Done:done[it.id]?'Yes':'No'})))));
+}
+}
+</script>
+</body>
+</html>
