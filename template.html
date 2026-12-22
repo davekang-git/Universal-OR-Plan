@@ -91,6 +91,9 @@ dialog#map::backdrop{background:#000a}
 #mapwrap{overflow:auto;height:calc(100% - 64px);-webkit-overflow-scrolling:touch}
 #mapimg{display:block;width:100%;height:auto}#mapwrap.zoom #mapimg{width:220%;max-width:none}
 #map p{margin:6px 12px 12px;font-size:14px;color:var(--mute)}
+li.tile.opt{border-style:dashed;border-width:2px;background:var(--soft)}
+.tm{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.otag{font-size:13px;font-weight:700;color:var(--coral);border:1.5px solid var(--coral);border-radius:8px;padding:0 7px}
 li.tile.done{opacity:.6}li.tile.done h3{text-decoration:line-through}
 body.hide li.tile.done{display:none}
 .alldone{display:none;background:var(--soft);border-radius:14px;padding:14px;font-weight:700;color:var(--mute)}
@@ -190,6 +193,8 @@ const linkify=t=>esc(t).replace(/(\d{3})-(\d{3})-(\d{4})/g,'<a href="tel:+1$1$2$
 const EX=DATA.extras||[];
 const xfor=(d,it)=>EX.filter(x=>x.date===d.date&&it.title.toLowerCase().includes(x.match.toLowerCase()));
 function xtra(d,it){return xfor(d,it).map(x=>`${x.notes&&x.notes.length?`<div class="extra"><b>${esc(x.notesTitle||'Notes')}</b><ul>${x.notes.map(n=>`<li>${linkify(n)}</li>`).join('')}</ul></div>`:''}${x.map?`<button class="mapbtn" type="button" data-x="${EX.indexOf(x)}">${pin}${esc(x.mapLabel||'Map')}</button>`:''}`).join('')}
+const isOpt=it=>/^optional\b/i.test(it.time)||/\(optional\b/i.test(it.title);
+const optTime=t=>t.replace(/^optional\s*/i,'').replace(/^\((.*)\)$/,'$1')||'Evening';
 const isRide=n=>/getting|rideshare|drop-?off|driver|transport/i.test(n.label);
 const rich=t=>esc(t).replace(/\x01/g,'<strong>').replace(/\x02/g,'</strong>');
 const ADDR=/\d{3,5} [A-Z][A-Za-z ]+?(?:Boulevard|Blvd|Road|Rd|Drive|Dr|Way|Street|St|Avenue|Ave)\.?, Orlando, FL \d{5}/g;
@@ -209,9 +214,9 @@ document.getElementById('days').innerHTML=days.map((d,i)=>`
  ${d.notes.filter(isRide).map(rideCard).join('')}
  ${d.notes.filter(n=>!isRide(n)).length?`<details class="notes"><summary>Priorities &amp; principles</summary>${d.notes.filter(n=>!isRide(n)).map(n=>`<p>${n.label?`<b>${esc(n.label)}:</b> `:''}${rich(n.text)}</p>`).join('')}</details>`:''}
  <ol class="tiles">${d.items.map(it=>`
-  <li class="tile clamp" data-id="${esc(it.id)}">
+  <li class="tile clamp${isOpt(it)?' opt':''}" data-id="${esc(it.id)}">
    <label class="chk"><input type="checkbox" id="c-${esc(it.id)}" aria-label="Done: ${esc(it.title)}"><span class="box">${check}</span></label>
-   <span class="time">${esc(it.time)}</span>
+   <span class="tm"><span class="time">${esc(optTime(it.time))}</span>${isOpt(it)?'<span class="otag">Optional</span>':''}</span>
    <h3>${esc(it.title)}</h3>
    <div class="desc">${it.steps?`<ol>${it.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:esc(it.desc)}</div>
    <span></span><button class="more" type="button">More</button>
@@ -224,13 +229,13 @@ const all=[...document.querySelectorAll('li.tile')];
 function render(){
  let total=0,dn=0;
  document.querySelectorAll('section').forEach(sec=>{
-  const tiles=[...sec.querySelectorAll('li.tile')];let c=0;
-  tiles.forEach(li=>{const on=!!done[li.dataset.id];li.classList.toggle('done',on);li.querySelector('input').checked=on;li.classList.remove('next');if(on)c++});
+  const all=[...sec.querySelectorAll('li.tile')],tiles=all.filter(li=>!li.classList.contains('opt'));let c=0;
+  all.forEach(li=>{const on=!!done[li.dataset.id];li.classList.toggle('done',on);li.querySelector('input').checked=on;li.classList.remove('next');if(on&&!li.classList.contains('opt'))c++;if(on)dn++});
   if(days[sec.dataset.i].date===today){const n=tiles.find(li=>!done[li.dataset.id]);n&&n.classList.add('next')}
   sec.querySelector('.bar i').style.width=(tiles.length?c/tiles.length*100:0)+'%';
-  sec.querySelector('.count').textContent=`${c} of ${tiles.length} done`;
+  sec.querySelector('.count').textContent=`${c} of ${tiles.length} done`+(all.length>tiles.length?` · ${all.length-tiles.length} optional`:'');
   sec.classList.toggle('complete',tiles.length>0&&c===tiles.length);
-  total+=tiles.length;dn+=c;
+  total+=all.length;
  });
  document.getElementById('stats').innerHTML=`<span><b>${days.length}</b>days</span><span><b>${total}</b>plans</span><span><b>${dn}</b>done</span>`;
  const show=!document.body.classList.contains('hide');
