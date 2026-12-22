@@ -8,6 +8,10 @@ The previous itinerary is recovered by decrypting index.html, to report what cha
   ITIN_PASSPHRASE=... python3 build.py --from RAW.json   # RAW.json: {"modifiedTime","title","fileContent"}
                                                           # from the Drive connector; keep it OUTSIDE the repo
   ITIN_PASSPHRASE=... python3 build.py --rebuild          # re-encrypt current data after a template change
+  ITIN_PASSPHRASE=... python3 build.py --rebuild --extras X.json
+      # set tile add-ons (notes, map pop-ups) kept INSIDE the encrypted data and carried over on every
+      # sync: [{"date":"YYYY-MM-DD","match":"<text in tile title>","notesTitle","notes":[...],
+      #         "mapLabel","mapCaption","mapAlt","mapFile":"/path/outside/repo.jpg"}]
 Confirmation/order numbers are shown in full: they exist only inside the encrypted page.
 """
 import base64
@@ -152,10 +156,22 @@ def main():
                 return
             print("Doc content CHANGED:\n  " + "\n  ".join(changes))
         data = new
+        data["extras"] = (old or {}).get("extras", [])
     elif "--rebuild" in sys.argv and old:
         data = old
     else:
         sys.exit("Use --from RAW.json, or --rebuild when index.html exists")
+    if "--extras" in sys.argv:
+        ex = json.loads(Path(sys.argv[sys.argv.index("--extras") + 1]).read_text())
+        for x in ex:
+            f = x.pop("mapFile", None)
+            if f:
+                x["map"] = "data:image/jpeg;base64," + b64(Path(f).read_bytes())
+        data["extras"] = ex
+    for x in data.get("extras", []):
+        hit = [it["title"] for d in data["days"] if d["date"] == x["date"]
+               for it in d["items"] if x["match"].lower() in it["title"].lower()]
+        print(f"extra '{x['match']}' on {x['date']}: " + (", ".join(hit) or "NO MATCHING TILE (not shown)"))
     if not data["days"]:
         sys.exit("Parsed 0 days: doc layout changed? Not writing.")
     blob = json.dumps(encrypt(data, pw))

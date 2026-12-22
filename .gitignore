@@ -2,3 +2,4 @@ raw*.json
 *-raw.json
 itinerary.json
 source/
+__pycache__/

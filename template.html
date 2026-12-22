@@ -69,6 +69,19 @@ li.tile h3{font-size:19px;font-weight:500;line-height:1.2}
 .more{justify-self:start;background:none;border:0;color:var(--lagoon2);font-weight:700;padding:6px 0;min-height:32px;text-decoration:underline}
 :root[data-theme=dark] .more{color:#7fd0ea}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .more{color:#7fd0ea}}
+.extra{grid-column:2;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:15px}
+.extra b{display:block;margin-bottom:2px}.extra ul{margin:0;padding-left:18px}.extra li{margin-bottom:3px}
+.extra a{color:inherit;font-weight:700}
+.mapbtn{grid-column:2;justify-self:start;display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;border:0;border-radius:12px;background:var(--lagoon2);color:#fff;font-weight:700;padding:6px 14px}
+.mapbtn svg{width:20px;height:20px}
+dialog#map{padding:0;border:0;width:100%;max-width:760px;height:100%;max-height:100%;margin:auto;background:var(--bg);color:var(--ink)}
+dialog#map::backdrop{background:#000a}
+#map .bar2{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) 12px 10px;background:var(--lagoon);color:#fff}
+#map .bar2 h2{flex:1;font-size:18px}
+#map .bar2 button{min-height:44px;border:0;border-radius:12px;padding:4px 14px;font-weight:700;background:#fff;color:#14232a}
+#mapwrap{overflow:auto;height:calc(100% - 64px);-webkit-overflow-scrolling:touch}
+#mapimg{display:block;width:100%;height:auto}#mapwrap.zoom #mapimg{width:220%;max-width:none}
+#map p{margin:6px 12px 12px;font-size:14px;color:var(--mute)}
 li.tile.done{opacity:.6}li.tile.done h3{text-decoration:line-through}
 body.hide li.tile.done{display:none}
 .alldone{display:none;background:var(--soft);border-radius:14px;padding:14px;font-weight:700;color:var(--mute)}
@@ -120,6 +133,7 @@ footer p{margin:0 0 8px}
  <button id="reset">Clear my checkmarks</button> <button id="relock">Lock on this device</button>
 </div></footer>
 </div>
+<dialog id="map" aria-labelledby="maptitle"><div class="bar2"><h2 id="maptitle">Map</h2><button id="zoom" type="button">Zoom in</button><button id="closemap" type="button">Close</button></div><div id="mapwrap"><img id="mapimg" alt=""><p id="mapcap"></p></div></dialog>
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -162,6 +176,11 @@ document.getElementById('chips').innerHTML=days.map((d,i)=>{
  const wd=(d.dateText.split(',')[0]||d.label).slice(0,3),dn=d.date?+d.date.slice(8):'';
  return `<a href="#day-${i}" class="${d.date===today?'today':''}">${esc(wd)} ${esc(dn)}<small>${esc(d.label)}</small></a>`}).join('');
 
+const pin='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="#fff"/></svg>';
+const linkify=t=>esc(t).replace(/(\d{3})-(\d{3})-(\d{4})/g,'<a href="tel:+1$1$2$3">$1-$2-$3</a>').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,m=>`<a href="mailto:${m}">${m}</a>`);
+const EX=DATA.extras||[];
+const xfor=(d,it)=>EX.filter(x=>x.date===d.date&&it.title.toLowerCase().includes(x.match.toLowerCase()));
+function xtra(d,it){return xfor(d,it).map(x=>`${x.notes&&x.notes.length?`<div class="extra"><b>${esc(x.notesTitle||'Notes')}</b><ul>${x.notes.map(n=>`<li>${linkify(n)}</li>`).join('')}</ul></div>`:''}${x.map?`<button class="mapbtn" type="button" data-x="${EX.indexOf(x)}">${pin}${esc(x.mapLabel||'Map')}</button>`:''}`).join('')}
 document.getElementById('days').innerHTML=days.map((d,i)=>`
 <section id="day-${i}" data-i="${i}">
  <p class="date">${esc(d.label)} · ${esc(d.dateText)}</p>
@@ -175,6 +194,7 @@ document.getElementById('days').innerHTML=days.map((d,i)=>`
    <h3>${esc(it.title)}</h3>
    <div class="desc">${it.steps?`<ol>${it.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:esc(it.desc)}</div>
    <span></span><button class="more" type="button">More</button>
+   ${xtra(d,it)}
   </li>`).join('')}</ol>
  <p class="alldone">All done for this day. Tap “Show done” to see them again.</p>
 </section>`).join('');
@@ -213,6 +233,13 @@ document.getElementById('days').addEventListener('click',e=>{
  const b=e.target.closest('.more');if(!b)return;const li=b.closest('li.tile');
  const open=li.classList.toggle('clamp');b.textContent=open?'More':'Less';
 });
+const dlg=document.getElementById('map'),mw=document.getElementById('mapwrap'),mi=document.getElementById('mapimg');
+document.getElementById('days').addEventListener('click',e=>{const b=e.target.closest('.mapbtn');if(!b)return;const x=EX[+b.dataset.x];
+ mi.src=x.map;mi.alt=x.mapAlt||x.mapLabel||'Map';document.getElementById('maptitle').textContent=x.mapLabel||'Map';document.getElementById('mapcap').textContent=x.mapCaption||'';
+ mw.classList.remove('zoom');document.getElementById('zoom').textContent='Zoom in';dlg.showModal()});
+document.getElementById('zoom').addEventListener('click',()=>{const z=mw.classList.toggle('zoom');document.getElementById('zoom').textContent=z?'Zoom out':'Zoom in'});
+mi.addEventListener('click',()=>document.getElementById('zoom').click());
+document.getElementById('closemap').addEventListener('click',()=>dlg.close());
 document.getElementById('toggle').addEventListener('click',()=>{
  document.body.classList.toggle('hide');try{localStorage.setItem(SHOW,document.body.classList.contains('hide')?'0':'1')}catch(e){}render()});
 try{if(localStorage.getItem(SHOW)==='1')document.body.classList.remove('hide')}catch(e){}
