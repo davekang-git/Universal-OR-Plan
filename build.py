@@ -36,7 +36,7 @@ MARK = re.compile(r"const BLOB=(\{.*?\});//BLOB", re.S)
 def clean(s: str) -> str:
     # The doc export escapes markdown punctuation (\#, \~, \!, \[, 1\.) and bolds with **.
     s = re.sub(r"\\+([^\w\s]|_)", r"\1", s)
-    s = s.replace("**", "")
+    s = s.replace("**", "").replace("*", "")  # bold and italic markers
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -77,7 +77,13 @@ def parse(md: str):
             continue
         elif re.match(r"[-*]\s", line) or (line and not line.startswith("|") and clean(line)):
             # bullets and plain paragraphs under a day heading become day notes ("Label: text")
-            text = clean(line[2:] if re.match(r"[-*]\s", line) else line)
+            body = line[2:] if re.match(r"[-*]\s", line) else line
+            m = re.match(r"\s*\*\*([^*]{1,40}?):\*\*\s*(.*)", body)
+            if m:  # "**Label:** text" -> keep bold inside text as \x01...\x02 for the page to render
+                rest = re.sub(r"\*\*(.+?)\*\*", "\x01\\1\x02", m.group(2))
+                day["notes"].append({"label": clean(m.group(1)), "text": clean(rest)})
+                continue
+            text = clean(body)
             k, sep, v = text.partition(":")
             if sep and len(k) < 30:
                 day["notes"].append({"label": k.strip(), "text": v.strip()})
