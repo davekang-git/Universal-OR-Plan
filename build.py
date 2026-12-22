@@ -35,7 +35,7 @@ MARK = re.compile(r"const BLOB=(\{.*?\});//BLOB", re.S)
 
 def clean(s: str) -> str:
     # The doc export escapes markdown punctuation (\#, \~, \!, \[, 1\.) and bolds with **.
-    s = re.sub(r"\\+([^\w\s])", r"\1", s)
+    s = re.sub(r"\\+([^\w\s]|_)", r"\1", s)
     s = s.replace("**", "")
     return re.sub(r"\s+", " ", s).strip()
 

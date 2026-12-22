@@ -22,3 +22,11 @@ private instructions, never in this repo.
 
 After a change to `template.html` only: `ITIN_PASSPHRASE=… python3 build.py --rebuild`.
 Never commit a readable copy of the itinerary, the passphrase or the source doc's ID.
+
+## Tile add-ons (notes, map pop-ups)
+
+Extra notes and images for a tile (e.g. a walking-map pop-up) are stored **inside the encrypted
+data** and carried over on every sync. Set them with
+`ITIN_PASSPHRASE=… python3 build.py --rebuild --extras <file outside repo>.json` (format in
+`build.py`'s docstring). The build prints which tile each add-on matched; one that no longer
+matches a tile title is kept but not shown.
