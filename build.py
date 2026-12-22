@@ -75,8 +75,9 @@ def parse(md: str):
             days.append(day)
         elif day is None:
             continue
-        elif re.match(r"[-*]\s", line):
-            text = clean(line[2:])
+        elif re.match(r"[-*]\s", line) or (line and not line.startswith("|") and clean(line)):
+            # bullets and plain paragraphs under a day heading become day notes ("Label: text")
+            text = clean(line[2:] if re.match(r"[-*]\s", line) else line)
             k, sep, v = text.partition(":")
             if sep and len(k) < 30:
                 day["notes"].append({"label": k.strip(), "text": v.strip()})

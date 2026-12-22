@@ -48,6 +48,13 @@ section h2{font-size:clamp(26px,6vw,34px)}
 .bar{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin:4px 0 4px}
 .bar i{display:block;height:100%;background:var(--coral);border-radius:8px;transition:width .3s}
 .count{font-size:14px;color:var(--mute);font-weight:600;margin:0 0 12px}
+.ride{background:var(--lagoon);color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.ride p{margin:0}.rl{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;opacity:.9}.rl svg{width:20px;height:20px}
+.addr{font-family:Fredoka,sans-serif;font-size:20px;line-height:1.2;margin:4px 0!important}
+.rnote{font-size:14.5px;opacity:.92}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rbtns button,.rbtns a{min-height:44px;display:inline-flex;align-items:center;border:0;border-radius:12px;padding:4px 14px;font-weight:700;font-size:15px;text-decoration:none;background:var(--sun);color:#14232a}
+.rbtns a{background:#fff}
 details.notes{background:var(--soft);border-radius:14px;padding:10px 14px;margin:0 0 14px}
 details.notes summary{cursor:pointer;font-weight:700;min-height:28px}
 details.notes p{margin:8px 0 2px}
@@ -181,12 +188,19 @@ const linkify=t=>esc(t).replace(/(\d{3})-(\d{3})-(\d{4})/g,'<a href="tel:+1$1$2$
 const EX=DATA.extras||[];
 const xfor=(d,it)=>EX.filter(x=>x.date===d.date&&it.title.toLowerCase().includes(x.match.toLowerCase()));
 function xtra(d,it){return xfor(d,it).map(x=>`${x.notes&&x.notes.length?`<div class="extra"><b>${esc(x.notesTitle||'Notes')}</b><ul>${x.notes.map(n=>`<li>${linkify(n)}</li>`).join('')}</ul></div>`:''}${x.map?`<button class="mapbtn" type="button" data-x="${EX.indexOf(x)}">${pin}${esc(x.mapLabel||'Map')}</button>`:''}`).join('')}
+const isRide=n=>/rideshare|drop-?off|driver/i.test(n.label);
+const carSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11v6.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V17H8v.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2 0h9.6l-1.1-3.1a.6.6 0 0 0-.6-.4H8.9a.6.6 0 0 0-.6.4zM7.5 15a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zm9 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z" fill="currentColor"/></svg>';
+function rideCard(n){const i=n.text.indexOf(' ('),addr=(i>0?n.text.slice(0,i):n.text).trim(),rest=i>0?n.text.slice(i+2).replace(/\)\.?$/,''):'';
+ const rs=rest?rest[0].toUpperCase()+rest.slice(1):'';
+ return `<div class="ride"><p class="rl">${carSvg}${esc(n.label)} from the hotel</p><p class="addr">${esc(addr)}</p>${rs?`<p class="rnote">${esc(rs)}</p>`:''}
+ <div class="rbtns"><button type="button" class="copy" data-a="${esc(addr)}">Copy address</button><a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Open in Maps</a></div></div>`}
 document.getElementById('days').innerHTML=days.map((d,i)=>`
 <section id="day-${i}" data-i="${i}">
  <p class="date">${esc(d.label)} · ${esc(d.dateText)}</p>
  <h2>${esc(d.title||d.label)}</h2>
  <div class="bar"><i></i></div><p class="count"></p>
- ${d.notes.length?`<details class="notes"><summary>Priorities &amp; principles</summary>${d.notes.map(n=>`<p>${n.label?`<b>${esc(n.label)}:</b> `:''}${esc(n.text)}</p>`).join('')}</details>`:''}
+ ${d.notes.filter(isRide).map(rideCard).join('')}
+ ${d.notes.filter(n=>!isRide(n)).length?`<details class="notes"><summary>Priorities &amp; principles</summary>${d.notes.filter(n=>!isRide(n)).map(n=>`<p>${n.label?`<b>${esc(n.label)}:</b> `:''}${esc(n.text)}</p>`).join('')}</details>`:''}
  <ol class="tiles">${d.items.map(it=>`
   <li class="tile clamp" data-id="${esc(it.id)}">
    <label class="chk"><input type="checkbox" id="c-${esc(it.id)}" aria-label="Done: ${esc(it.title)}"><span class="box">${check}</span></label>
@@ -240,6 +254,9 @@ document.getElementById('days').addEventListener('click',e=>{const b=e.target.cl
 document.getElementById('zoom').addEventListener('click',()=>{const z=mw.classList.toggle('zoom');document.getElementById('zoom').textContent=z?'Zoom out':'Zoom in'});
 mi.addEventListener('click',()=>document.getElementById('zoom').click());
 document.getElementById('closemap').addEventListener('click',()=>dlg.close());
+document.getElementById('days').addEventListener('click',async e=>{const b=e.target.closest('.copy');if(!b)return;
+ try{await navigator.clipboard.writeText(b.dataset.a);b.textContent='Copied ✓'}catch(x){const r=document.createRange();r.selectNodeContents(b.closest('.ride').querySelector('.addr'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected — tap Copy'}
+ setTimeout(()=>b.textContent='Copy address',2500)});
 document.getElementById('toggle').addEventListener('click',()=>{
  document.body.classList.toggle('hide');try{localStorage.setItem(SHOW,document.body.classList.contains('hide')?'0':'1')}catch(e){}render()});
 try{if(localStorage.getItem(SHOW)==='1')document.body.classList.remove('hide')}catch(e){}
